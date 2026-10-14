@@ -24,8 +24,11 @@ def main():
             results = search_news(domains="prnewswire.com", q=args.q, sortBy="publishedAt",
                                   **{"from": f"{day}T00:00:00", "to": f"{day}T23:59:59"})
         except NewsAPIError as e:
-            print(f"stopped at {day}: {e}")
-            break
+            if e.fatal:
+                print(f"stopped at {day}: {e}")
+                break
+            print(f"{day}: {e}")
+            results = []
         new = [a for a in results if a["url"] not in seen]
         for a in new:
             seen.add(a["url"])
