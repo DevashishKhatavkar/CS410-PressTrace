@@ -14,18 +14,15 @@ UIUC CS 410: Text Information Systems course project. PressTrace measures how mu
 
 | Week | Task | Status |
 |---|---|---|
-| 1 (Oct 12 to 18) | Pick sources (NewsAPI, PRNewswire) | ✅ |
-| | Collection scripts | ✅ |
-| | Agree on field list | ✅ |
-| | Commit sample data | ✅ |
+| 1 (Oct 12 to 18) | Pick sources | ✅ |
+| | Scraper and API scripts | ✅ |
+| | Agree on JSONL field list | ✅ |
+| | Commit sample JSONL | ✅ |
 | 2 (Oct 19 to 25) | Collect first batch | ✅ |
-| | Merge script for per-person files (if needed) | ⬜ |
-| 3 (Oct 26 to Nov 1) | Expand dataset (rerun every few days, add Oct 9 to 12 releases) | ⬜ |
-| | Government releases for policy case studies | ⬜ |
-| | Remove PR Newswire UK copies and http/https duplicates | ✅ |
-| | Remove syndicated wire copies and twin releases | ⬜ |
-| | Validate fields, spot-check releases with many articles | ⬜ |
-| | Decoy releases for BM25 (if scoring wants them) | ⬜ |
-| 4 (Nov 2 to 8) | Commit data to the repo | ✅ |
-| | Finalize dataset | ⬜ |
-| 5 (Nov 9 to 15) | Bugs, docs and tutorial | ⬜ |
+| | Merge script for per-person files | ⬜ |
+| 3 (Oct 26 to Nov 1) | Expand dataset | ⬜ |
+| | Clean and dedupe | 🟡 |
+| | Validate fields | ⬜ |
+| 4 (Nov 2 to 8) | Finalize dataset | ⬜ |
+| | Commit sample set to the repo | ✅ |
+| 5 (Nov 9 to 15) | Help with bugs, docs and tutorial | ⬜ |
