@@ -64,14 +64,15 @@ Each script appends to a file in `raw/` and skips work that's already done, so y
 python3 -m venv .venv
 .venv/bin/pip install -r data/requirements.txt
 cp .env.example .env   # add a NewsAPI key (free at newsapi.org)
-ollama pull <model>    # any model with structured output support, set OLLAMA_MODEL in .env
+ollama pull <model>    # needs structured output and thinking support, set OLLAMA_MODEL in .env
 ```
 
 Run from `data/scripts/`:
 
 ```bash
 cd data/scripts
-for s in fetch_releases tag_releases find_coverage scrape_text verify_pairs build_dataset; do
+../../.venv/bin/python fetch_releases.py --from 2026-09-13 --to 2026-10-12
+for s in tag_releases find_coverage scrape_text verify_pairs build_dataset; do
   ../../.venv/bin/python $s.py || break
 done
 ```
@@ -84,5 +85,6 @@ done
 - We only see about a quarter of PRNewswire releases, since one request returns the last 100 of each day. About 10% of those get tagged newsworthy.
 - Coverage leans toward big consumer brands. Some clearly newsworthy releases get no results because NewsAPI doesn't index every outlet.
 - Batched search assigns articles using only NewsAPI's title, description and snippet. In a test it kept 10 of 11 matches found by searching each release on its own.
-- Some sites republish wire releases word for word (e.g. `financialpost.com/globe-newswire/...`). These aren't independent articles and should be removed during cleaning. The same article can also show up under `http` and `https`.
+- Some sites republish wire releases word for word (e.g. `financialpost.com/globe-newswire/...`). These aren't independent articles and should be removed during cleaning.
+- An article confirmed for more than one release is kept only under the first one, so it has a single `release_id`.
 - `event_type` is sometimes wrong, and `release_id` links are only checked by the model. Spot-check a sample by hand before using them as evaluation ground truth.
