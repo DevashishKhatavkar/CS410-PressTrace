@@ -20,11 +20,14 @@ def main():
 
     articles, used = {}, {}
     for v in read_jsonl(RAW_DIR / "verified.jsonl"):
-        a = cands[v["release_url"], v["article_url"]]
-        if not v["same_event"] or a["url"] in articles:  # first match wins
+        a = cands.get((v["release_url"], v["article_url"]))  # gone if removed from candidates
+        if not a or not v["same_event"]:
+            continue
+        key = a["url"].split("://", 1)[-1].rstrip("/")  # same page under http and https
+        if key in articles:  # first match wins
             continue
         used[v["release_url"]] = None
-        articles[a["url"]] = {
+        articles[key] = {
             "article_id": make_id("art", a["url"]),
             "release_id": make_id("rel", v["release_url"]),
             "url": a["url"],
