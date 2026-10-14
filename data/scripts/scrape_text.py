@@ -31,7 +31,7 @@ def main():
         if c["articles"]:
             urls[c["release_url"]] = None
             urls.update(dict.fromkeys(a["url"] for a in c["articles"]))
-    done = {t["url"] for t in read_jsonl(OUT)}
+    done = {t["url"] for t in read_jsonl(OUT) if t["text"]}  # failed fetches are retried
     todo = [u for u in urls if u not in done]
 
     with ThreadPoolExecutor(args.workers) as pool:
