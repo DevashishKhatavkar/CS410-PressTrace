@@ -22,7 +22,7 @@ AFTER = timedelta(days=3)
 MIN_AGE = timedelta(days=1) + AFTER + timedelta(days=1)
 OLDEST = timedelta(days=30)  # free tier limit
 MAX_QUERY_LEN = 500
-EXCLUDE = "prnewswire.com,biztoc.com"  # biztoc only has short stubs
+EXCLUDE = "prnewswire.com,prnewswire.co.uk,biztoc.com"  # biztoc only has short stubs
 
 
 def parse_time(s):
@@ -34,7 +34,9 @@ def or_query(batch):
 
 
 def query_terms(query):
-    return [t.strip().strip('"').lower() for t in query.split(" AND ")]
+    # each AND term is a list of OR alternatives, e.g. Skydance AND ("Ynon Kreiz" OR "Bobby Kotick")
+    return [[alt.strip().strip('"').lower() for alt in t.strip().strip("()").split(" OR ")]
+            for t in query.split(" AND ")]
 
 
 def batches(releases):
@@ -54,9 +56,9 @@ def batches(releases):
 def assign(articles, batch):
     terms = {r["url"]: query_terms(r["search_query"]) for r in batch}
     found = defaultdict(list)
-    for a in articles:
+    for a in {a["url"]: a for a in articles}.values():  # newsapi can return the same url twice
         text = " ".join(filter(None, [a["title"], a["description"], a["content"]])).lower()
-        scores = {url: sum(t in text for t in ts) for url, ts in terms.items()}
+        scores = {url: sum(any(alt in text for alt in t) for t in ts) for url, ts in terms.items()}
         best = max(scores.values())
         for url, score in scores.items():
             if best and score == best:
@@ -75,9 +77,11 @@ def main():
     todo = [{**t, "published": published[t["url"]]} for t in read_jsonl(TAGS)
             if t["newsworthy"] and t["url"] not in done and now - published[t["url"]] >= MIN_AGE]
 
-    for i, (day, batch) in enumerate(batches(todo), 1):
-        if i > args.max_requests:
+    queue = list(batches(todo))
+    for _ in range(args.max_requests):
+        if not queue:
             break
+        day, batch = queue.pop(0)
         start = datetime.combine(day, time.min, timezone.utc)
         window = {"from": max(start - BEFORE, now - OLDEST).isoformat(),
                   "to": (start + timedelta(days=1) + AFTER).isoformat()}
@@ -88,6 +92,10 @@ def main():
                 print(f"stopped: {e}")
                 break
             print(f"{day}: {e}")
+            if len(batch) > 1:
+                # one bad query fails the whole OR'd batch, so retry its releases one at a time
+                queue[:0] = [(day, [r]) for r in batch]
+                continue
             articles = []  # still saved below so a bad query isn't retried forever
 
         found = assign(articles, batch)
