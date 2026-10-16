@@ -49,7 +49,7 @@ Releases are collected first and then we search for coverage of each one, so eve
 
 | Script | What it does | Cost |
 |---|---|---|
-| `fetch_releases.py` | Pulls PRNewswire releases from NewsAPI, up to 100 per day | 1 request per day |
+| `fetch_releases.py` | Pulls PRNewswire releases from NewsAPI, 100 per request, going back through each day | 1 request per 100 releases |
 | `tag_releases.py` | Local model extracts `org`, `event_type`, a newsworthy flag and a search query | ~3 s per release |
 | `find_coverage.py` | Searches NewsAPI for articles from 1 day before to 3 days after each newsworthy release, batching same-day releases into one query | 1 request per ~10 releases |
 | `scrape_text.py` | Downloads full text with trafilatura, since NewsAPI only returns ~200 characters | network only |
@@ -71,18 +71,18 @@ Run from `data/scripts/`:
 
 ```bash
 cd data/scripts
-../../.venv/bin/python fetch_releases.py --from 2026-09-13 --to 2026-10-12
+../../.venv/bin/python fetch_releases.py --from 2026-09-13 --to 2026-10-12 --pages 4
 for s in tag_releases find_coverage scrape_text verify_pairs build_dataset; do
   ../../.venv/bin/python $s.py || break
 done
 ```
 
-`fetch_releases.py` needs `--from` and `--to` dates, and `--q "earnings OR FDA"` limits it to a topic.
+`fetch_releases.py` needs `--from` and `--to` dates. `--pages` is how many requests to spend per day (a weekday has about 400 releases), and `--q "earnings OR FDA"` limits it to a topic.
 
 ## Known issues
 
 - NewsAPI free tier: 100 requests a day, 100 results per query, and nothing older than about 30 days. Releases are only searched once they're 5 days old so late coverage has time to show up.
-- We only see about a quarter of PRNewswire releases, since one request returns the last 100 of each day. About 10% of those get tagged newsworthy.
+- One request returns the latest 100 releases of a day, so a full weekday takes about 4. About 10% of releases get tagged newsworthy.
 - Coverage leans toward big consumer brands. Some clearly newsworthy releases get no results because NewsAPI doesn't index every outlet.
 - Batched search assigns articles using only NewsAPI's title, description and snippet. In a test it kept 10 of 11 matches found by searching each release on its own.
 - Some sites republish wire releases word for word (e.g. `financialpost.com/globe-newswire/...`). These aren't independent articles and should be removed during cleaning.
