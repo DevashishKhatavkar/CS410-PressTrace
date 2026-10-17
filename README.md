@@ -3,8 +3,8 @@ UIUC CS 410: Text Information Systems course project. PressTrace measures how mu
 
 ## Data
 
-- `data/releases.jsonl`: 61 press releases from PRNewswire (Sep 14 to Oct 8, 2026), full text
-- `data/articles.jsonl`: 220 news articles about those releases from 101 outlets, full text
+- `data/releases.jsonl`: 176 press releases from PRNewswire (Sep 14 to Oct 11, 2026), full text
+- `data/articles.jsonl`: 564 news articles about those releases from 195 outlets, full text
 - Label: `release_id` on each article, the release it was written from (checked by a local LLM, not by hand)
 - Tags: `org` and `event_type` on each release
 - Not included: passage labels (copied, paraphrased, original), those go in `labels.jsonl`
