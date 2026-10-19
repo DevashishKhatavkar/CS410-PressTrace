@@ -1,0 +1,12 @@
+feedparser
+requests
+beautifulsoup4
+trafilatura
+lxml_html_clean
+openai>=3.26.0
+pydantic
+numpy
+scikit-learn
+pandas
+typesafe-sdk
+rank_bm25
