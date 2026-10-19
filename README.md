@@ -9,6 +9,7 @@ UIUC CS 410: Text Information Systems course project. PressTrace measures how mu
 - Tags: `org` and `event_type` on each release
 - Not included: passage labels (copied, paraphrased, original), those go in `labels.jsonl`
 - Field list and pipeline: [data/README.md](data/README.md)
+- Labeled evaluation set (Jev + OpenAI Decisions) and Recall/MAP/nDCG code: [labeling/HANDOFF.md](labeling/HANDOFF.md)
 
 ### Data timeline
 

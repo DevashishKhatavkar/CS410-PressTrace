@@ -3,6 +3,8 @@
 The labeled dataset our BM25 and TF-IDF scorers are measured against, plus the
 code that builds it and computes Recall@k, MAP, MRR and nDCG.
 
+**New here? Read [HANDOFF.md](HANDOFF.md) first.**
+
 Everything runs from this folder:
 
 ```bash
