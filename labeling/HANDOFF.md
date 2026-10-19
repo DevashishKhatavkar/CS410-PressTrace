@@ -5,6 +5,7 @@ as one Python function, paste it into `evaluate.py`, run one command, and you
 get Recall@k, MAP, MRR and nDCG.
 
 Code and data: `labeling/` in this repo. Technical reference: [`README.md`](README.md).
+See 20 labeled examples: [`SAMPLE.md`](SAMPLE.md).
 
 ---
 
