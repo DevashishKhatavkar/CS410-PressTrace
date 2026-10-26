@@ -3,7 +3,8 @@
 The labeled dataset our BM25 and TF-IDF scorers are measured against, plus the
 code that builds it and computes Recall@k, MAP, MRR and nDCG.
 
-**New here? Read [HANDOFF.md](HANDOFF.md) first.**
+**Read [HANDOFF.md](HANDOFF.md) first.** For a preview of what the
+labels look like, see [SAMPLE.md](SAMPLE.md) (20 labeled pairs).
 
 Everything runs from this folder:
 
@@ -15,8 +16,23 @@ source .venv/bin/activate
 
 ## For the scoring team: measure your algorithm
 
+Preprocessing is already built in [`presstrace_data/preprocess.py`](presstrace_data/preprocess.py),
+shared so article and release text are always tokenized the same way (required -
+stemming/stopwording one side differently from the other silently breaks term
+matching):
+
+- `tokenize(text, stem=True, ngram_range=(1, 1))` - lowercase, stopword-removed
+  (NLTK's list plus wire-service boilerplate), Porter-stemmed, optional n-grams.
+- `build_corpus(doc_ids, texts) -> Corpus` - tokenizes a document set once into
+  a sparse term-document matrix, with the `doc_freq`, `doc_lengths` and
+  `avg_doc_length` BM25's IDF and length normalization need.
+- `Corpus.vectorize(text)` - projects a new document onto that corpus's
+  vocabulary, so a query is always comparable to the corpus it was built from.
+- `paragraphs` - re-exported from `common.py`; use this, not your own
+  splitter, or paragraph indices won't line up with the labels.
+
 1. Open `presstrace_data/evaluate.py` and replace the two placeholder functions
-   with your implementation:
+   with a from-scratch implementation built on `build_corpus()` / `Corpus.vectorize()`:
    - `score_releases(article_text, release_texts) -> np.array`, one score per release (BM25 source matching)
    - `score_passages(article_paras, release_paras) -> np.array`, one score per article paragraph (TF-IDF overlap)
 2. Label whatever your ranker puts in its top 10 that nobody judged yet (needs the API keys, see below):
@@ -33,6 +49,9 @@ source .venv/bin/activate
 
 Report `judged@10` next to the metrics: it is the share of your top 10 that has
 a label. Unlabeled pairs count as non-relevant, so it should be close to 1.
+
+Baseline to beat (the placeholder BM25/TF-IDF in `evaluate.py`, against Jev
+labels): Recall@1 0.89, MAP 0.94, nDCG@10 0.93; passage overlap AP 0.86, nDCG 0.92.
 
 ## What's in the dataset
 

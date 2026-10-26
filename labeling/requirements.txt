@@ -6,7 +6,9 @@ lxml_html_clean
 openai>=3.26.0
 pydantic
 numpy
+scipy
 scikit-learn
 pandas
+nltk
 typesafe-sdk
 rank_bm25

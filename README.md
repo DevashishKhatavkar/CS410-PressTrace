@@ -11,6 +11,14 @@ UIUC CS 410: Text Information Systems course project. PressTrace measures how mu
 - Field list and pipeline: [data/README.md](data/README.md)
 - Labeled evaluation set (Jev + OpenAI Decisions) and Recall/MAP/nDCG code: [labeling/HANDOFF.md](labeling/HANDOFF.md)
 
+## Scoring
+
+- Preprocessing (tokenize, stopword removal, stemming, n-grams, and the
+  term-document matrix BM25/TF-IDF need) is built: [labeling/presstrace_data/preprocess.py](labeling/presstrace_data/preprocess.py)
+- `score_releases` (BM25 source matching) and `score_passages` (TF-IDF
+  paragraph overlap) are still placeholders in `evaluate.py` - in progress
+- How to implement and measure them: [labeling/README.md](labeling/README.md#for-the-scoring-team-measure-your-algorithm)
+
 ### Data timeline
 
 | Week | Task | Status |
