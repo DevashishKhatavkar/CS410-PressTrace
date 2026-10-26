@@ -9,7 +9,6 @@ The baselines here (a minimal BM25, sklearn TF-IDF) are placeholders. The scorin
 team swaps in their from-scratch implementations via `score_releases` and
 `score_passages`; the metric code and the labels stay the same.
 """
-import re
 import sys
 from collections import Counter, defaultdict
 
@@ -19,16 +18,15 @@ from scipy.stats import spearmanr
 from sklearn.metrics import average_precision_score, ndcg_score
 from sklearn.metrics.pairwise import cosine_similarity
 
-from .common import (ARTICLES, DATA, PAIR_LABELS, PASSAGE_LABELS, RELEASES, STOP,
-                     paragraphs, read_jsonl)
+from .common import ARTICLES, DATA, PAIR_LABELS, PASSAGE_LABELS, RELEASES, read_jsonl
+from .preprocess import paragraphs, tokenize
 
 QRELS = DATA / "qrels.txt"
 RELEVANT = 2          # grade >= 2 counts as "derived from" for binary metrics
 PASSAGE_GAIN = {"copied": 2, "paraphrased": 1, "original": 0}
 
-
-def tokens(text):
-    return [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOP and len(w) > 1]
+# Replace with a from-scratch BM25/TF-IDF built on preprocess.build_corpus().
+tokens = tokenize
 
 
 # ---------- qrels ----------

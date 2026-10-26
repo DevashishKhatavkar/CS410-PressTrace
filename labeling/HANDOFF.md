@@ -108,7 +108,7 @@ Reading labels and computing metrics needs no API keys. Only step 2 does.
 original) and nDCG (copied > paraphrased > original).
 
 **Baseline to beat** (the placeholder BM25 in `evaluate.py`, against Jev labels):
-Recall@1 0.91, MAP 0.95, nDCG@10 0.93. Placeholder TF-IDF overlap: per-article AP 0.87, nDCG 0.92.
+Recall@1 0.89, MAP 0.94, nDCG@10 0.93. Placeholder TF-IDF overlap: per-article AP 0.86, nDCG 0.92.
 
 ## 4. How the ~8 look-alike releases were chosen
 
