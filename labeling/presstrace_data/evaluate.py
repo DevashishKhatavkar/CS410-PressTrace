@@ -5,29 +5,26 @@
   (optional 2nd arg: labeler, e.g. openai-decisions:gpt-6-luna; default = all labels)
   python -m presstrace_data.evaluate passages  -> passage scores vs copied/paraphrased/original labels: AP, nDCG
 
-The baselines here (a minimal BM25, sklearn TF-IDF) are placeholders. The scoring
-team swaps in their from-scratch implementations via `score_releases` and
-`score_passages`; the metric code and the labels stay the same.
+This module also exports the full pair scores used by the interface. The ranking
+and passage functions share the preprocessing code in `preprocess.py`, and the
+evaluation metrics are kept separate from the output format.
 """
+import json
+import re
 import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
 from scipy.stats import spearmanr
 from sklearn.metrics import average_precision_score, ndcg_score
-from sklearn.metrics.pairwise import cosine_similarity
 
-from .common import ARTICLES, DATA, PAIR_LABELS, PASSAGE_LABELS, RELEASES, read_jsonl
-from .preprocess import paragraphs, tokenize
+from .common import ARTICLES, DATA, PAIR_LABELS, PASSAGE_LABELS, RELEASES, read_jsonl, ROOT
+from .preprocess import build_corpus, paragraphs, tokenize
 
 QRELS = DATA / "qrels.txt"
 RELEVANT = 2          # grade >= 2 counts as "derived from" for binary metrics
 PASSAGE_GAIN = {"copied": 2, "paraphrased": 1, "original": 0}
-
-# Replace with a from-scratch BM25/TF-IDF built on preprocess.build_corpus().
-tokens = tokenize
-
 
 # ---------- qrels ----------
 LABELER = None  # set from argv: only use labels from this labeler (e.g. typesafe-jev:jev-latest)
@@ -58,21 +55,24 @@ def write_qrels():
 
 # ---------- linking ----------
 def score_releases(article_text, release_texts, k1=1.5, b=0.75):
-    """Baseline BM25: article = query, releases = corpus. Replace with the team's version."""
-    docs = [Counter(tokens(t)) for t in release_texts]
-    lens = np.array([sum(d.values()) for d in docs])
-    avg = lens.mean()
-    df = Counter(w for d in docs for w in d)
-    N = len(docs)
-    q = set(tokens(article_text))
-    scores = np.zeros(N)
-    for w in q:
-        if w not in df:
-            continue
-        idf = np.log(1 + (N - df[w] + 0.5) / (df[w] + 0.5))
-        tf = np.array([d.get(w, 0) for d in docs])
-        scores += idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * lens / avg))
-    return scores
+    """BM25 source ranking built from the shared preprocessing corpus."""
+    corpus = build_corpus(range(len(release_texts)), release_texts, stem=True,
+                          ngram_range=(1, 2))
+    query = corpus.vectorize(article_text)
+    if corpus.n_docs == 0:
+        return np.zeros(0)
+
+    term_counts = corpus.matrix
+    lengths = corpus.doc_lengths
+    avg_length = corpus.avg_doc_length or 1.0
+    df = corpus.doc_freq
+    idf = np.log1p((corpus.n_docs - df + 0.5) / (df + 0.5))
+    tf = term_counts.toarray().astype(float)
+    norm = k1 * (1 - b + b * lengths[:, None] / avg_length)
+    bm25_tf = tf * (k1 + 1) / (tf + norm)
+    query_counts = query.toarray().ravel()
+    query_terms = np.flatnonzero(query_counts)
+    return bm25_tf[:, query_terms].dot(idf[query_terms] * query_counts[query_terms])
 
 
 def eval_linking(ks=(1, 3, 5, 10)):
@@ -118,11 +118,112 @@ def eval_linking(ks=(1, 3, 5, 10)):
 
 
 # ---------- passages ----------
+def passage_similarities(article_paras, release_paras):
+    """Return a TF-IDF cosine matrix: article paragraphs by release paragraphs."""
+    if not article_paras or not release_paras:
+        return np.zeros((len(article_paras), len(release_paras)))
+
+    texts = list(article_paras) + list(release_paras)
+    corpus = build_corpus(range(len(texts)), texts, stem=True, ngram_range=(1, 2))
+    counts = corpus.matrix.toarray().astype(float)
+
+    df = corpus.doc_freq
+    idf = np.log((corpus.n_docs + 1) / (df + 1)) + 1.0
+    weighted = counts * idf
+
+    norms = np.linalg.norm(weighted, axis=1)
+    norms[norms == 0] = 1.0
+    weighted /= norms[:, None]
+
+    article_vectors = weighted[:len(article_paras)]
+    release_vectors = weighted[len(article_paras):]
+    return article_vectors.dot(release_vectors.T)
+
+
 def score_passages(article_paras, release_paras):
-    """Baseline: max TF-IDF cosine of each article paragraph to any release paragraph."""
-    vec = TfidfVectorizer(stop_words="english", ngram_range=(1, 2)).fit(article_paras + release_paras)
-    sim = cosine_similarity(vec.transform(article_paras), vec.transform(release_paras))
-    return sim.max(axis=1)
+    """Score each article paragraph by its closest release paragraph."""
+    similarities = passage_similarities(article_paras, release_paras)
+    if similarities.shape[1] == 0:
+        return np.zeros(len(article_paras))
+    return similarities.max(axis=1)
+
+
+def _token_overlap(left, right):
+    left_terms = set(tokenize(left, stem=True, ngram_range=(1, 1)))
+    right_terms = set(tokenize(right, stem=True, ngram_range=(1, 1)))
+    return sorted(left_terms & right_terms)
+
+
+def _sentence_overlap(article_para, release_para):
+    release_sentences = [s.strip() for s in re.split(r"[.!?]+", release_para) if len(s.strip()) >= 20]
+    article_terms = set(tokenize(article_para, stem=True, ngram_range=(1, 1)))
+    matches = []
+    for sentence in release_sentences:
+        terms = set(tokenize(sentence, stem=True, ngram_range=(1, 1)))
+        overlap = sorted(article_terms & terms)
+        if overlap:
+            matches.append({"release_sentence": sentence, "overlap_terms": overlap})
+    return matches
+
+
+def _match_evidence(article_text, release_text):
+    """Find the closest release paragraph for each article paragraph."""
+    article_paras = paragraphs(article_text)
+    release_paras = paragraphs(release_text)
+    similarities = passage_similarities(article_paras, release_paras)
+
+    evidence = []
+    for article_idx, article_para in enumerate(article_paras):
+        if similarities.shape[1] == 0:
+            break
+
+        release_idx = int(np.argmax(similarities[article_idx]))
+        release_para = release_paras[release_idx]
+        evidence.append({
+            "article_paragraph_idx": article_idx,
+            "article_paragraph": article_para,
+            "release_paragraph_idx": release_idx,
+            "release_paragraph": release_para,
+            "score": float(similarities[article_idx, release_idx]),
+            "overlap_terms": _token_overlap(article_para, release_para),
+            "overlap_sentences": _sentence_overlap(article_para, release_para),
+        })
+    return evidence
+
+
+def write_scores(output_path=None, top_evidence=10):
+    """Score every article-release pair and export UI-ready match evidence."""
+    releases = read_jsonl(RELEASES)
+    articles = read_jsonl(ARTICLES)
+    release_ids = [release["id"] for release in releases]
+    release_texts = [release["title"] + "\n" + release["text"] for release in releases]
+    output_path = ROOT.parent / "data" / "scores.jsonl" if output_path is None else Path(output_path)
+
+    if not releases or not articles:
+        raise ValueError("Article or release data is missing")
+
+    with open(output_path, "w", encoding="utf-8") as output:
+        for article in articles:
+            article_text = article["title"] + "\n" + article["text"]
+            scores = score_releases(article_text, release_texts)
+            ranking = np.argsort(-scores, kind="stable")
+            ranks = np.empty(len(scores), dtype=int)
+            ranks[ranking] = np.arange(1, len(scores) + 1)
+
+            for release_idx, score in enumerate(scores):
+                row = {
+                    "article_id": article["id"],
+                    "release_id": release_ids[release_idx],
+                    "score": float(score),
+                    "rank": int(ranks[release_idx]),
+                }
+                if ranks[release_idx] <= top_evidence:
+                    release = releases[release_idx]
+                    row["matches"] = _match_evidence(article_text,
+                                                     release["title"] + "\n" + release["text"])
+                output.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    print(f"wrote {len(articles) * len(releases)} scores to {output_path}")
 
 
 def eval_passages():
@@ -156,6 +257,22 @@ def eval_passages():
 
 
 if __name__ == "__main__":
-    # python -m presstrace_data.evaluate linking [labeler]
-    LABELER = sys.argv[2] if len(sys.argv) > 2 else None
-    {"qrels": write_qrels, "linking": eval_linking, "passages": eval_passages}[sys.argv[1]]()
+    if len(sys.argv) < 2:
+        print("Usage: python -m presstrace_data.evaluate [qrels|linking|passages|scores] [labeler|output]")
+        sys.exit(1)
+
+    command = sys.argv[1]
+    if command == "scores":
+        output = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+        write_scores(output)
+    else:
+        LABELER = sys.argv[2] if len(sys.argv) > 2 else None
+        commands = {
+            "qrels": write_qrels,
+            "linking": eval_linking,
+            "passages": eval_passages,
+        }
+        if command not in commands:
+            print(f"Unknown command: {command}")
+            sys.exit(1)
+        commands[command]()
