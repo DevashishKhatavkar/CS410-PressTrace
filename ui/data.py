@@ -22,6 +22,14 @@ def norm(text):
     return re.sub(r"[^a-z0-9]+", " ", str(text).lower()).strip()
 
 
+def paragraphs(text, min_chars=40):
+    """Same splitter as labeling/presstrace_data/common.py, so release paragraph
+    numbers line up with `release_paras` in the labels. Copied here because
+    common.py imports scraping libraries the UI doesn't need."""
+    paras = [p.strip() for p in re.split(r"\n\s*\n|\n", text) if p.strip()]
+    return [p for p in paras if len(p) >= min_chars]
+
+
 @st.cache_data
 def load_releases():
     df = pd.DataFrame(_read_jsonl(LAB / "releases.jsonl")).rename(columns={"id": "release_id"})
@@ -100,7 +108,8 @@ def load_article_summary():
 @st.cache_data
 def paragraph_view(article_id, release_id):
     """Labeled paragraphs for one pair, with BM25 matches attached by TEXT (not index).
-    Adds `score_release_paragraph` (None when the pair isn't in the top 10)."""
+    Adds `score_release_paragraph`, `score_similarity` (TF-IDF cosine) and
+    `score_overlap_terms` (None when the pair isn't in the top 10)."""
     psg = load_passage_labels()
     psg = psg[(psg.article_id == article_id) & (psg.release_id == release_id)].sort_values("para_idx")
     sc = load_scores()
@@ -112,4 +121,8 @@ def paragraph_view(article_id, release_id):
     out = psg.copy()
     out["score_release_paragraph"] = out["text"].map(
         lambda t: by_text.get(norm(t), {}).get("release_paragraph"))
+    out["score_similarity"] = out["text"].map(
+        lambda t: by_text.get(norm(t), {}).get("score"))
+    out["score_overlap_terms"] = out["text"].map(
+        lambda t: by_text.get(norm(t), {}).get("overlap_terms"))
     return out
