@@ -57,8 +57,19 @@ It opens at http://localhost:8501. The first load takes a few seconds while it r
 | Page | What it shows |
 |---|---|
 | **Home** | What PressTrace does and how to use the app |
-| **Compare** | One press release and one news article side by side. Pick an event type, release and article in the sidebar. Article paragraphs are colored **copied** (red), **paraphrased** (yellow) or **original** (no color), and the release paragraphs they came from are highlighted to match (tags like `A2 · from R5`). A score panel shows the 0–3 dependence score, the BM25 rank of the release, and % copied/paraphrased/original. "Show algorithm details" adds the TF-IDF similarity and shared terms under each paragraph, and a chart compares TF-IDF similarity with the labels paragraph by paragraph. |
+| **Compare** | One press release and one news article side by side. Pick an event type, release and article in the sidebar. Article paragraphs are colored **copied** (red), **paraphrased** (yellow) or **original** (no color), and the release paragraphs they came from are highlighted to match (tags like `A2 · from R5`). A score panel shows the 0–3 dependence score, the BM25 rank of the release, and % copied/paraphrased/original. "Show algorithm details" adds the TF-IDF similarity and shared terms under each paragraph, and a chart compares TF-IDF similarity with the labels paragraph by paragraph. A **Mode** switch in the sidebar adds *Analyze your own article*, which runs BM25 and TF-IDF live on pasted text or a URL (see below).|
 | **Outlets** | Patterns across the whole dataset: average dependence by outlet and by event type, the distribution of 0–3 scores, which outlets copy the most and which add the most original reporting, labels vs. BM25 by outlet, and the terms each outlet introduces (log-odds). |
+
+### Analyze your own article
+
+On the Compare page, switch **Mode** to *Analyze your own article*. Nothing is precomputed. The scoring in `labeling/presstrace_data/evaluate.py` runs when you submit.
+
+1. **Add an article:** paste the text (with an optional title) in the *Paste text* tab, or put a link in the *From URL* tab.
+2. **Source matching:** BM25 (`score_releases`) ranks all 176 releases and shows the top 5 with scores. The first run takes about 4 seconds, and the same article is cached after that.
+3. **Pick a release:** (the top match is selected by default). TF-IDF cosine (`passage_similarities`) matches each article paragraph to its closest release paragraph.
+4. **Read the result:** article paragraphs are highlighted **copied** (red), **paraphrased** (yellow), or **original**, with a similarity score and a `from R#` tag. The release paragraphs they came from are highlighted to match, and the top-line metrics show the share of each type.
+
+The sidebar sliders set the similarity cutoffs for *copied* (default 0.50) and *paraphrased* (default 0.15). The defaults come from the labeled data, where copied paragraphs have a median similarity of about 0.74, paraphrased about 0.18 and original about 0.06.
 
 ### Files
 
@@ -68,7 +79,8 @@ It opens at http://localhost:8501. The first load takes a few seconds while it r
 | `ui/data.py` | Shared, cached data loaders used by every page |
 | `ui/pages/1_Compare.py` | Compare page |
 | `ui/pages/2_Outlets.py` | Outlets page |
-| `ui/requirements.txt` | streamlit, plotly, pandas |
+| `ui/live.py` | Live mode for the Compare page: URL fetch, BM25 ranking, TF-IDF paragraph matching |
+| `ui/requirements.txt` | streamlit, plotly, pandas, numpy, scikit-learn, scipy, nltk, requests, trafilatura (live mode) |
 
 ### Data it reads
 
@@ -84,3 +96,8 @@ It opens at http://localhost:8501. The first load takes a few seconds while it r
 - **One labeler:** the UI uses the TypeSafe Jev labels only (`LABELER` in `data.py`), since Jev labeled every pair. Using both labelers would show each paragraph twice.
 - **Paragraphs are matched by text, not number:** `scores.jsonl` splits the headline + body, while the labels split the body only, so paragraph numbers are usually off by one between the two. `data.py` matches them by their text instead.
 - **Release paragraph numbers** come from `paragraphs()` in `data.py`, a copy of the splitter in `labeling/presstrace_data/common.py`. Keep the two the same, or the highlighting won't line up with the labels.
+- **Live mode vs. labels:** the dataset view uses LLM labels, while live mode labels paragraphs with TF-IDF similarity cutoffs. The two won't always agree, especially on paraphrased paragraphs.
+- **Only 176 releases:** BM25 can only rank releases in the dataset. If an article's real source isn't there, the top match is a best guess. The page shows the dataset's median top-1 BM25 score for scale, and a much lower score usually means the source is missing.
+- **URL fetching:** it uses `trafilatura` and fails on paywalled or JavaScript-only pages. Paste the text instead.
+- **Import side effect:** live mode imports `presstrace_data`, and `labeling/presstrace_data/common.py` creates an empty `labeling/data/raw/` folder when it loads. It is harmless, and git ignores empty folders.
+- **Release paragraph numbers in live mode** use the release body only, so the `R#` tags match the dataset view. The offline `scores.zip` also counted the title as a paragraph.
