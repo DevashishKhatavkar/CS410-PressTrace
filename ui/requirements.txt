@@ -1,3 +1,10 @@
 streamlit
 plotly
 pandas
+numpy
+scipy
+scikit-learn
+nltk
+requests
+trafilatura
+lxml_html_clean

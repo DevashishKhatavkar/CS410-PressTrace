@@ -12,6 +12,13 @@ from data import load_article_summary, load_articles, load_releases, paragraph_v
 st.set_page_config(page_title="Compare", layout="wide")
 st.title("Compare: press release vs. news article")
 
+# ---- mode: browse the labeled dataset, or run the algorithm live on your own article
+mode = st.sidebar.radio("Mode", ["Browse dataset", "Analyze your own article"])
+if mode == "Analyze your own article":
+    from live import render_live
+    render_live()
+    st.stop()
+
 # ---- colors (semi-transparent so they work in light and dark mode)
 COLORS = {
     "copied": "rgba(230, 70, 70, 0.28)",
