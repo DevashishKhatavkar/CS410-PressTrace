@@ -1,6 +1,8 @@
 # CS410-PressTrace
 UIUC CS 410: Text Information Systems course project. PressTrace measures how much news articles depend on the press releases they are based on, using BM25 source matching, TF-IDF similarity scoring, and a side-by-side highlighting interface.
 
+**Full documentation (installation, usage, implementation, results): [DOCUMENTATION.md](DOCUMENTATION.md)**
+
 ## Data
 
 - `data/releases.jsonl`: 176 press releases from PRNewswire (Sep 14 to Oct 11, 2026), full text
@@ -14,10 +16,12 @@ UIUC CS 410: Text Information Systems course project. PressTrace measures how mu
 ## Scoring
 
 - Preprocessing (tokenize, stopword removal, stemming, n-grams, and the
-  term-document matrix BM25/TF-IDF need) is built: [labeling/presstrace_data/preprocess.py](labeling/presstrace_data/preprocess.py)
+  term-document matrix BM25/TF-IDF need): [labeling/presstrace_data/preprocess.py](labeling/presstrace_data/preprocess.py)
 - `score_releases` (BM25 source matching) and `score_passages` (TF-IDF
-  paragraph overlap) are still placeholders in `evaluate.py` - in progress
-- How to implement and measure them: [labeling/README.md](labeling/README.md#for-the-scoring-team-measure-your-algorithm)
+  paragraph overlap): [labeling/presstrace_data/evaluate.py](labeling/presstrace_data/evaluate.py)
+- Against the Jev labels, BM25 ranks a relevant release first for 94.6% of articles (MAP 0.984), and TF-IDF
+  paragraph scoring reaches per-article AP 0.860. Formulas and full results: [DOCUMENTATION.md](DOCUMENTATION.md#8-implementation-preprocessing-and-scoring)
+- Run the evaluation: `cd labeling && python -m presstrace_data.evaluate linking typesafe-jev:jev-latest`
 
 ### Data timeline
 
