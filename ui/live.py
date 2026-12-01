@@ -96,13 +96,16 @@ def render_live():
 
     if go_paste:
         st.session_state["live_article"] = (title.strip(), text.strip())
+        st.session_state["live_article_url"] = None
 
     if go_url:
         try:
             with st.spinner("Fetching..."):
                 st.session_state["live_article"] = fetch_article(url.strip())
+                st.session_state["live_article_url"] = url.strip()
         except Exception as e:
             st.session_state.pop("live_article", None)
+            st.session_state["live_article_url"] = None
             st.error(f"Could not fetch that URL: {e}")
 
     article = st.session_state.get("live_article")
@@ -184,6 +187,17 @@ def render_live():
     ):
         col.metric(name.capitalize(), f"{labels.count(name) / len(labels):.0%}")
 
+    # color key, same as the Browse dataset tab
+    st.markdown(
+        "".join(
+            f'<span style="background:{COLORS[k]};border-left:4px solid {BORDERS[k]};'
+            f'padding:2px 8px;margin-right:10px;border-radius:3px">{k}</span>'
+            for k in ("copied", "paraphrased", "original")
+        ),
+        unsafe_allow_html=True,
+    )
+    st.write("")
+
     rel_links = {}  # release paragraph -> (strongest label, article paragraph numbers)
 
     for i, (j, lab) in enumerate(zip(best, labels)):
@@ -215,9 +229,14 @@ def render_live():
             st.markdown(box(p, lab, tag), unsafe_allow_html=True)
 
     with right:
-        st.markdown(
-            f"#### Your article  \n{html.escape(title) if title else ''}"
-        )
+        article_url = st.session_state.get("live_article_url")
+        if article_url:
+            link_text = html.escape(title) if title else html.escape(article_url)
+            st.markdown(f"#### Your article  \n[{link_text}]({article_url})")
+        else:
+            st.markdown(
+                f"#### Your article  \n{html.escape(title) if title else ''}"
+            )
 
         for i, p in enumerate(art_paras):
             src = (
