@@ -72,7 +72,7 @@ def render_live():
 
     st.sidebar.caption(
         "Defaults come from the labeled data: copied paragraphs have a median "
-        "similarity of about 0.74, paraphrased about 0.18, original about 0.06."
+        "similarity of about 0.83, paraphrased about 0.20, original about 0.06."
     )
 
     st.write(
@@ -151,7 +151,7 @@ def render_live():
     st.caption(
         f"For scale: the median top-1 BM25 score for articles in the dataset "
         f"is {typical:.1f}. A much lower top score usually means the real source "
-        "isn't among the 176 releases."
+        "isn't among the 258 releases."
     )
 
     release_id = st.selectbox(
