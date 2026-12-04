@@ -2,7 +2,10 @@
 
 CS 410 Text Information Systems, University of Illinois Urbana-Champaign, Fall 2026.
 
-## Overview
+## Video Link to Presentation
+https://mediaspace.illinois.edu/media/t/1_mgpax2ln
+
+## Overview - Devashish
 
 PressTrace measures how much a news article depends on the press release it was written from. Given an article, it ranks candidate releases with **BM25** to find the likely source, scores each article paragraph against that release with **TF-IDF cosine similarity** to show what was copied, paraphrased or written independently, and shows the result in a **side-by-side highlighting interface**.
 
@@ -28,7 +31,7 @@ Three parts run independently:
 | Labeled paragraphs | 11,390 (TypeSafe Jev), 10,942 (OpenAI Decisions) |
 | Precomputed BM25 scores | 159,960 (every article × every release) in `data/scores.zip` |
 
-## Installation
+## Installation - Devashish
 
 Requires Python 3 (tested on 3.13) and `git`.
 
@@ -51,7 +54,7 @@ cp .env.example .env                        # only needed to collect or label da
 
 `.env` is gitignored; never commit it.
 
-## Architecture
+## Architecture - Vistrit
 
 ```mermaid
 flowchart LR
@@ -89,7 +92,7 @@ Conventions shared by all parts:
 - **IDs:** `rel_` / `art_` + first 12 hex chars of the SHA-1 of the URL, identical in `data/` and `labeling/`.
 - **Paragraphs:** the unit of labeling and passage scoring. `paragraphs(text)` in [common.py](labeling/presstrace_data/common.py) splits on line breaks and drops fragments under 40 characters. `ui/data.py` keeps an identical copy; the two must stay in sync or highlighting won't line up with labels.
 
-## Implementation: data collection
+## Implementation: data collection - Vistrit
 
 **`data/scripts/`** (NewsAPI + local LLM). Releases are collected first, then coverage is searched for each, so every article has a known source release.
 
@@ -134,7 +137,7 @@ Scorers are evaluated against labels from two decision models (TypeSafe Jev and 
 
 Output files in `labeling/data/`: `releases.jsonl`, `articles.jsonl`, `candidates.jsonl`, `qrels.txt` (TREC), `labels/pair_labels.jsonl`, `labels/passage_labels.jsonl`, `labels/disagreements.csv`.
 
-## Implementation: preprocessing
+## Implementation: preprocessing - Devashish
 
 [preprocess.py](labeling/presstrace_data/preprocess.py) runs article and release text through the same function; tokenizing the two differently silently breaks term matching.
 
@@ -142,7 +145,7 @@ Output files in `labeling/data/`: `releases.jsonl`, `articles.jsonl`, `candidate
 
 `build_corpus(doc_ids, texts)` returns a `Corpus` holding `vocab`, a sparse term-count `matrix`, `doc_lengths`, `avg_doc_length` and `doc_freq`. `Corpus.vectorize(text)` projects new text onto the corpus vocabulary with the corpus's own settings.
 
-## Implementation: scoring
+## Implementation: scoring - Sreenidhi
 
 **BM25 source matching** (`score_releases`). Query = article, documents = all releases (stemmed unigrams + bigrams). Implemented directly in NumPy so the `rank_bm25` pool stays independent.
 
@@ -164,7 +167,7 @@ with *k₁* = 1.5 and *b* = 0.75.
 | `passages` (TF-IDF) | per-article AP (derived vs. original), per-article nDCG (copied 2, paraphrased 1, original 0), pooled AP |
 | `qrels` | writes `labeling/data/qrels.txt` for `trec_eval` |
 
-## Implementation: the interface
+## Implementation: the interface - Arleen + Sumedh
 
 A [Streamlit](https://streamlit.io) + Plotly app that reads committed files. Dataset views don't import the `labeling` package; only live mode does.
 
@@ -174,7 +177,7 @@ A [Streamlit](https://streamlit.io) + Plotly app that reads committed files. Dat
 - **Live mode (`live.py`):** the Compare sidebar's *Analyze your own article* runs BM25 and TF-IDF on pasted text or a URL (fetched with trafilatura). Copied/paraphrased cutoffs are sidebar sliders, defaulting to 0.50 and 0.15. If the article came from a URL, its title links back to it.
 - **Outlets page:** pandas aggregation by outlet and event type. The "terms each outlet introduces" table uses log-odds with a uniform prior (α₀ = 0.5) and a z-score; high z = added by the outlet, low z = dropped from the release.
 
-## Results
+## Results - Sreenidhi
 
 Measured with the current implementation; each column treats one labeler as ground truth.
 
@@ -202,7 +205,7 @@ Measured with the current implementation; each column treats one labeler as grou
 - The earlier placeholder BM25 (unigrams, each query term counted once) scored Recall@1 0.89 and MAP 0.94; bigrams and query term frequency explain the gain.
 - Across all 620 articles, average dependence is 2.32 of 3; about 12% of paragraphs are copied, 20% paraphrased, 68% original (Jev).
 
-## Usage: scoring, evaluation and the data pipelines
+## Usage: scoring, evaluation and the data pipelines - Arleen
 
 `labeling/` commands run from that folder (`cd labeling`).
 
@@ -268,7 +271,7 @@ streamlit run ui/app.py     # opens http://localhost:8501
 - **Compare, Analyze your own article:** paste text or give a URL. BM25 ranks every release and shows the top 5; pick one and TF-IDF labels each paragraph, with the same color key and highlighting. Sliders set the cutoffs. If the real source isn't in the dataset, the top match is a best guess; a top BM25 score far below the dataset's median top-1 score usually means the source is missing.
 - **Outlets:** headline numbers, dependence by outlet and event type, score distribution, copy-heavy vs. original-heavy outlet leaderboards, BM25-vs-label table, and terms each outlet introduces.
 
-## Module reference
+## Module reference - Sumedh
 
 **`labeling/presstrace_data/`**
 
@@ -289,7 +292,7 @@ streamlit run ui/app.py     # opens http://localhost:8501
 
 **`ui/`:** `app.py` (navigation), `data.py` (cached loaders, `paragraphs`, `norm`), `live.py` (live mode), `pages/1_Compare.py`, `pages/2_Outlets.py`.
 
-## Limitations and known issues
+## Limitations and known issues - Sumedh
 
 - **Labels are model-generated** by two decision models, TypeSafe Jev and the OpenAI Decisions API, so they may contain errors a human reviewer would catch.
 - **OpenAI labels are incomplete:** 853 pairs failed when credits ran out. Jev covers all 5,766 and is the default ground truth.
