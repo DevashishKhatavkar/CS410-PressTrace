@@ -110,7 +110,7 @@ Conventions shared by all parts:
 
 Record schemas: releases have `release_id, url, source, org, title, text, published_at, event_type`; articles have `article_id, release_id, url, outlet, title, text, published_at`.
 
-## Implementation: labeled evaluated set
+## Implementation: labeled evaluated set (Dimitri El-Choueiry)
 
 Scorers are evaluated against labels from two decision models (TypeSafe Jev and OpenAI Decisions), which return typed answers with probabilities.
 
@@ -154,7 +154,7 @@ with *k₁* = 1.5 and *b* = 0.75.
 
 **Match evidence** (`write_scores`). `evaluate scores` writes one row per article–release pair (BM25 score, rank) to `data/scores.jsonl`. For each article's top-10 releases it also stores the closest release paragraph, similarity, shared terms and sentences.
 
-## Implementation: evaluation
+## Implementation: evaluation (Dimitri El-Choueiry)
 
 [evaluate.py](labeling/presstrace_data/evaluate.py) compares the scorers to one labeler's labels. Unlabeled releases count as grade 0.
 
