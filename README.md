@@ -2,8 +2,11 @@
 
 CS 410 Text Information Systems, University of Illinois Urbana-Champaign, Fall 2026.
 
-## Video Link to Presentation
+## Link to Video Presentation
 https://mediaspace.illinois.edu/media/t/1_mgpax2ln
+
+## Link to TextData Post
+https://textdata.org/submissions/6ac310b2a8567d79c2f6d979
 
 ## Overview - Devashish
 
@@ -113,7 +116,7 @@ Conventions shared by all parts:
 
 Record schemas: releases have `release_id, url, source, org, title, text, published_at, event_type`; articles have `article_id, release_id, url, outlet, title, text, published_at`.
 
-## Implementation: labeled evaluated set (Dimitri El-Choueiry)
+## Implementation: labeled evaluated set - Dimitri El-Choueiry
 
 Scorers are evaluated against labels from two decision models (TypeSafe Jev and OpenAI Decisions), which return typed answers with probabilities.
 
@@ -157,7 +160,7 @@ with *k₁* = 1.5 and *b* = 0.75.
 
 **Match evidence** (`write_scores`). `evaluate scores` writes one row per article–release pair (BM25 score, rank) to `data/scores.jsonl`. For each article's top-10 releases it also stores the closest release paragraph, similarity, shared terms and sentences.
 
-## Implementation: evaluation (Dimitri El-Choueiry)
+## Implementation: evaluation - Dimitri El-Choueiry
 
 [evaluate.py](labeling/presstrace_data/evaluate.py) compares the scorers to one labeler's labels. Unlabeled releases count as grade 0.
 
@@ -258,7 +261,7 @@ for s in tag_releases find_coverage scrape_text verify_pairs build_dataset; do p
 
 NewsAPI's free tier allows 100 requests a day and only the last ~30 days, so a full run spans several days.
 
-## Usage: the interface
+## Usage: the interface - Arleen
 
 From the repo root:
 
